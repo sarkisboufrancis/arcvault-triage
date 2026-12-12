@@ -4,11 +4,26 @@ Everything a business owner might want to tune lives here, not inside prompts
 or pipeline code, so that changing a rule never requires touching the LLM layer.
 """
 import os
+from pathlib import Path
+
+
+def _load_dotenv(path=".env"):
+    """Load KEY=VALUE lines from .env before any setting below is read."""
+    p = Path(path)
+    if p.exists():
+        for line in p.read_text().splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+_load_dotenv()
 
 # --- LLM -------------------------------------------------------------------
 LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1")
 LLM_MODEL = os.getenv("LLM_MODEL", "openai/gpt-oss-120b")
-LLM_API_KEY_ENV = "GROQ_API_KEY"
+LLM_API_KEY_ENVS = ("LLM_API_KEY", "GROQ_API_KEY", "GITHUB_TOKEN")  # first one set wins
 LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0"))
 LLM_TIMEOUT_S = 60
 LLM_MAX_RETRIES = 3

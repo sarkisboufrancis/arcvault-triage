@@ -23,17 +23,6 @@ FAILED = INBOX / "failed"
 SAMPLES = Path("data/samples")
 
 
-def load_dotenv(path=".env"):
-    import os
-    p = Path(path)
-    if p.exists():
-        for line in p.read_text().splitlines():
-            line = line.strip()
-            if line and not line.startswith("#") and "=" in line:
-                k, v = line.split("=", 1)
-                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
-
-
 def log_record(r):
     tag = "ESCALATED" if r["escalated"] else "routed   "
     print(f"  [{tag}] {r['id']}: {r['category']} / {r['priority']} / conf {r['confidence']:.2f}"
@@ -118,7 +107,6 @@ def cmd_process(args):
 
 
 def main():
-    load_dotenv()
     p = argparse.ArgumentParser(prog="arcvault")
     sub = p.add_subparsers(dest="cmd", required=True)
     w = sub.add_parser("watch"); w.add_argument("--interval", type=float, default=2.0)

@@ -19,9 +19,10 @@ class LLMError(RuntimeError):
 
 class LLMClient:
     def __init__(self, api_key=None, model=None, base_url=None):
-        self.api_key = api_key or os.getenv(config.LLM_API_KEY_ENV)
+        self.api_key = api_key or next(
+            (os.getenv(k) for k in config.LLM_API_KEY_ENVS if os.getenv(k)), None)
         if not self.api_key:
-            raise LLMError(f"Missing API key: set {config.LLM_API_KEY_ENV} (see .env.example)")
+            raise LLMError(f"Missing API key: set one of {config.LLM_API_KEY_ENVS} (see .env.example)")
         self.model = model or config.LLM_MODEL
         self.base_url = (base_url or config.LLM_BASE_URL).rstrip("/")
         self.calls = []  # per-call telemetry: latency, tokens
