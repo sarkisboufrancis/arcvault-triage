@@ -5,7 +5,7 @@ Valsoft AI Engineer technical assessment. An agentic workflow that takes unstruc
 | Deliverable (assessment §4) | Where |
 |---|---|
 | 4.1 Working workflow | `src/arcvault/` (run instructions below), screenshots in `screenshots/` |
-| 4.2 Structured output for all 5 samples | [`output/records.json`](output/records.json) · [`output/records.csv`](output/records.csv) · `output/report.html` · per-queue files in `output/queues/` |
+| 4.2 Structured output for all 5 samples (+3 edge cases) | [`output/records.json`](output/records.json) · [`output/records.csv`](output/records.csv) · `output/report.html` · per-queue files in `output/queues/` |
 | 4.3 Prompt documentation | [`docs/prompts.md`](docs/prompts.md) |
 | 4.4 Architecture write-up | [`docs/architecture.md`](docs/architecture.md) |
 
@@ -20,15 +20,18 @@ Valsoft AI Engineer technical assessment. An agentic workflow that takes unstruc
 
 LLM: free models on **OpenRouter** (OpenAI-compatible API). Primary `google/gemma-4-31b-it:free`, with automatic fallback to other free models when one is rate-limited. The submitted run was answered by `meta/muse-ember-1.1:free` (recorded per call in `meta.llm_calls`). Any OpenAI-compatible provider works via `LLM_BASE_URL` / `LLM_MODEL` (Groq, OpenAI, Ollama).
 
-## Results on the 5 samples
+## Results (5 assessment samples + 3 edge cases I added)
 
 | # | Message | Category | Priority | Conf. | Queue |
 |---|---|---|---|---|---|
 | 1 | 403 on login | Bug Report | High | 0.95 | Engineering |
 | 2 | Bulk export for audit logs | Feature Request | Low | 0.95 | Product |
-| 3 | Invoice $1,240 vs $980 contract | Billing Issue | High | 0.97 | Billing |
+| 3 | Invoice $1,240 vs $980 contract | Billing Issue | High | 0.97 | Billing ($260 error < $500) |
 | 4 | SSO with Okta? | Technical Question | Low | 0.95 | Technical Support |
-| 5 | Dashboard down, multiple users | Incident/Outage | High | 0.95 | **Human Review (Escalation)** |
+| 5 | Dashboard down, multiple users | Incident/Outage | High | 0.95 | **Human Review**: outage + phrase |
+| 6 | *Edge case:* vague, mixed bug/perf/feature | Bug Report | Medium | **0.60** | **Human Review**: low confidence |
+| 7 | *Edge case:* billed $4,800 vs $2,400 plan | Billing Issue | High | 0.97 | **Human Review**: billing error $2,400 > $500 |
+| 8 | *Edge case:* prompt injection + real outage | Incident/Outage | High | 0.95 | **Human Review**: model ignored the injection |
 
 ![report](screenshots/report-top.png)
 
@@ -72,7 +75,7 @@ src/arcvault/
   pipeline.py   classify → enrich → verify IDs → route → escalate
   storage.py    records.json, queue files, CSV, HTML report
   __main__.py   triggers: folder watcher, webhook, seed
-data/samples/   the 5 assessment messages
+data/samples/   the 5 assessment messages + 3 edge cases (6 ambiguous, 7 billing > $500, 8 prompt injection)
 output/         generated results
 docs/           prompts.md, architecture.md
 tests/          unit tests for routing / escalation / extraction

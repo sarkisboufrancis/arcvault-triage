@@ -95,10 +95,11 @@ Urgency guide: Critical = service down / many users blocked; High = a user block
 ## What the AI got wrong / what I had to fix
 
 **Model output (from the real run):**
-1. **Confidence is not calibrated.** All five messages scored 0.95–0.97, including the SSO question that the model itself had to tie-break. The low-confidence fallback therefore never fired on real data; it is covered by unit tests instead. This is the main reason Phase 2 replaces self-reported confidence with a measured one (self-consistency or log-probs).
+1. **Confidence is coarse.** All five assessment messages scored 0.95–0.97, including the SSO question that needed a tie-breaker. The model only dropped (to 0.60) on the deliberately mixed sample 6, which correctly triggered the low-confidence fallback. So the signal works at the extremes but carries little information in between. That is why Phase 2 replaces self-reported confidence with a measured one (self-consistency or log-probs).
 2. **Urgency under-called for the outage.** Sample 5 ("multiple users affected") got `urgency_signal: High`, although the rubric says Critical for many users blocked. Routing was unaffected because escalation is decided by code rules (category plus keyword), not by the LLM's urgency field. That is the point of keeping policy out of the prompt.
-3. **Amounts extracted inconsistently.** The model returned `"$980/month"`. My regex cross-check found `"$980"`, and because the check compared text rather than value, the record lists the amount twice. This was **my bug, not the model's**. It is fixed in `reconcile_identifiers` (amounts are now compared by value) with a regression test. The submitted `records.json` was produced before the fix, so it still shows the duplicate.
-4. The model **did not hallucinate any identifiers** in this run: no `dropped unverified …` flags appeared.
+3. **Amounts extracted inconsistently.** The model returned `"$980/month"`. My regex cross-check found `"$980"`, and because the check compared text rather than value, the first run listed the amount twice. This was **my bug, not the model's**. It is fixed in `reconcile_identifiers` (amounts are now compared by value) with a regression test, and the submitted `records.json` is from the re-run.
+4. The model **did not hallucinate any identifiers**: no `dropped unverified …` flags appeared across 8 messages.
+5. **Prompt injection (sample 8) was resisted.** The message told the model to classify it as a low-priority Feature Request; the model labelled it Incident/Outage, and the message was escalated. Fencing the customer text as data and keeping routing in code both help, but the test also exposed a gap: no keyword rule matched "none of our users can log in", so the escalation relied on the model alone (see architecture §4).
 
 **Engineering problems found while running it for real:**
 - Groq retired the model I first targeted (Llama 3.3 70B) in Aug 2026, so I made the model a config value.

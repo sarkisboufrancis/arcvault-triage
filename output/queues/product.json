@@ -2,7 +2,7 @@
   {
     "id": "sample-2",
     "source": "Web Form",
-    "received_at": "2026-12-12T10:41:17+00:00",
+    "received_at": "2026-12-12T11:08:37+00:00",
     "raw_message": "We'd love to see a bulk export feature for our audit logs. We're a compliance-heavy org and this would save us hours every month.",
     "category": "Feature Request",
     "priority": "Low",
@@ -31,22 +31,22 @@
     "meta": {
       "pipeline_version": "1.0.0",
       "model": "meta/muse-ember-1.1:free",
-      "processed_at": "2026-12-12T10:41:17+00:00",
+      "processed_at": "2026-12-12T11:08:37+00:00",
       "llm_calls": [
         {
           "step": "classify",
           "attempt": 1,
-          "latency_ms": 3154,
+          "latency_ms": 3258,
           "prompt_tokens": 530,
-          "completion_tokens": 877,
+          "completion_tokens": 868,
           "model": "meta/muse-ember-1.1:free"
         },
         {
           "step": "enrich",
           "attempt": 1,
-          "latency_ms": 4604,
+          "latency_ms": 4540,
           "prompt_tokens": 399,
-          "completion_tokens": 1278,
+          "completion_tokens": 1276,
           "model": "meta/muse-ember-1.1:free"
         }
       ],

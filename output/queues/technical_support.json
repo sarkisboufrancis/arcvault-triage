@@ -2,7 +2,7 @@
   {
     "id": "sample-4",
     "source": "Email",
-    "received_at": "2026-12-12T10:41:36+00:00",
+    "received_at": "2026-12-12T11:08:56+00:00",
     "raw_message": "I'm not sure if this is the right place to ask, but is there a way to set up SSO with Okta? We're evaluating switching our auth provider.",
     "category": "Technical Question",
     "priority": "Low",
@@ -20,33 +20,33 @@
       ]
     },
     "urgency_signal": "Low",
-    "urgency_reason": "I'm not sure if this is the right place to ask",
+    "urgency_reason": "evaluating switching our auth provider",
     "affected_scope": "unknown",
     "intended_queue": "Technical Support",
     "final_queue": "Technical Support",
     "escalated": false,
     "escalation_reasons": [],
     "billing_error_amount": null,
-    "summary": "Customer asks whether SSO can be set up with Okta and notes they are evaluating switching their auth provider. No account IDs, errors, or amounts were provided. Suggest replying with SSO/Okta setup guidance or documentation.",
+    "summary": "Customer asks whether SSO with Okta can be set up, noting they are evaluating switching their auth provider. No account IDs, errors, or amounts were provided. Suggested next action: provide information on Okta SSO setup options.",
     "meta": {
       "pipeline_version": "1.0.0",
       "model": "meta/muse-ember-1.1:free",
-      "processed_at": "2026-12-12T10:41:36+00:00",
+      "processed_at": "2026-12-12T11:08:56+00:00",
       "llm_calls": [
         {
           "step": "classify",
           "attempt": 1,
-          "latency_ms": 3210,
+          "latency_ms": 3510,
           "prompt_tokens": 532,
-          "completion_tokens": 838,
+          "completion_tokens": 804,
           "model": "meta/muse-ember-1.1:free"
         },
         {
           "step": "enrich",
           "attempt": 1,
-          "latency_ms": 5137,
+          "latency_ms": 5278,
           "prompt_tokens": 401,
-          "completion_tokens": 1447,
+          "completion_tokens": 1372,
           "model": "meta/muse-ember-1.1:free"
         }
       ],

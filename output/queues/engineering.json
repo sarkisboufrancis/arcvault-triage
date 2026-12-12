@@ -2,7 +2,7 @@
   {
     "id": "sample-1",
     "source": "Email",
-    "received_at": "2026-12-12T10:41:03+00:00",
+    "received_at": "2026-12-12T11:08:21+00:00",
     "raw_message": "Hi, I tried logging in this morning and keep getting a 403 error. My account is arcvault.io/user/jsmith. This started after your update last Tuesday.",
     "category": "Bug Report",
     "priority": "High",
@@ -35,22 +35,22 @@
     "meta": {
       "pipeline_version": "1.0.0",
       "model": "meta/muse-ember-1.1:free",
-      "processed_at": "2026-12-12T10:41:03+00:00",
+      "processed_at": "2026-12-12T11:08:21+00:00",
       "llm_calls": [
         {
           "step": "classify",
           "attempt": 1,
-          "latency_ms": 9042,
+          "latency_ms": 11173,
           "prompt_tokens": 534,
-          "completion_tokens": 741,
+          "completion_tokens": 726,
           "model": "meta/muse-ember-1.1:free"
         },
         {
           "step": "enrich",
           "attempt": 1,
-          "latency_ms": 5100,
+          "latency_ms": 5133,
           "prompt_tokens": 403,
-          "completion_tokens": 1286,
+          "completion_tokens": 1251,
           "model": "meta/muse-ember-1.1:free"
         }
       ],
