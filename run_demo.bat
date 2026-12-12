@@ -4,19 +4,17 @@ REM lets the watcher process them, then opens the HTML report.
 cd /d "%~dp0"
 where python >nul 2>nul || (echo Python is not installed. Get it from https://www.python.org/downloads/ ^(tick "Add python.exe to PATH"^) & pause & exit /b 1)
 
-REM Default provider: GitHub Models (free). Override in .env if you prefer Groq.
-if not defined LLM_BASE_URL set LLM_BASE_URL=https://models.github.ai/inference
-if not defined LLM_MODEL set LLM_MODEL=openai/gpt-4.1
-if exist .env goto run
-if defined LLM_API_KEY goto run
-set /p LLM_API_KEY=Paste your API key (github_pat_... or gsk_...) and press Enter:
-(echo LLM_API_KEY=%LLM_API_KEY%& echo LLM_BASE_URL=%LLM_BASE_URL%& echo LLM_MODEL=%LLM_MODEL%)> .env
+REM Default provider: OpenRouter free models. Edit .env to use Groq or another provider.
+if exist .env findstr /c:"openrouter.ai" .env >nul && goto run
+set /p LLM_API_KEY=Paste your OpenRouter API key (sk-or-...) and press Enter:
+(echo LLM_API_KEY=%LLM_API_KEY%& echo LLM_BASE_URL=https://openrouter.ai/api/v1& echo LLM_MODEL=google/gemma-4-31b-it:free)> .env
+set LLM_API_KEY=
 echo Saved to .env (this file is git-ignored and never uploaded).
 
 :run
 echo.
 echo === Checking connection to the AI model ===
-python triage.py check || (echo. & echo Connection test FAILED - send a screenshot of this window. & pause & exit /b 1)
+python triage.py check || (echo. & echo Connection test FAILED - tell Claude to check output\diagnostics.txt & pause & exit /b 1)
 echo.
 if exist output\records.json del /q output\records.json
 echo === Step 1: 5 new customer messages arrive in inbox\ ===

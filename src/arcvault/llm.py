@@ -17,6 +17,13 @@ class LLMError(RuntimeError):
     pass
 
 
+def _extract_json(text):
+    """Some models wrap JSON in ```json fences or add a sentence around it.
+    Take the outermost {...} block; validation still decides if it is acceptable."""
+    start, end = text.find("{"), text.rfind("}")
+    return text[start:end + 1] if start != -1 and end > start else text
+
+
 class LLMClient:
     def __init__(self, api_key=None, model=None, base_url=None):
         self.api_key = api_key or next(
@@ -114,7 +121,7 @@ class LLMClient:
             })
             content = data["choices"][0]["message"].get("content") or ""
             try:
-                return validator(json.loads(content))
+                return validator(json.loads(_extract_json(content)))
             except (json.JSONDecodeError, ValueError, TypeError) as e:
                 last_err = e
                 messages += [
