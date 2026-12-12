@@ -24,6 +24,12 @@ _load_dotenv()
 LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1")
 LLM_MODEL = os.getenv("LLM_MODEL", "openai/gpt-oss-120b")
 LLM_API_KEY_ENVS = ("LLM_API_KEY", "GROQ_API_KEY", "GITHUB_TOKEN")  # first one set wins
+# Backup models tried in order when the main one is rate-limited or unavailable
+# (free tiers are shared and often congested). Comma-separated; override in .env.
+LLM_FALLBACK_MODELS = [m.strip() for m in os.getenv(
+    "LLM_FALLBACK_MODELS",
+    "meta/muse-ember-1.1:free,nvidia/nemotron-3.5-super-vl:free,google/gemma-4-26b-a4b-it:free",
+).split(",") if m.strip()]
 LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0"))
 GITHUB_MODELS_FALLBACK_URL = "https://models.inference.ai.azure.com"
 LLM_TIMEOUT_S = 60

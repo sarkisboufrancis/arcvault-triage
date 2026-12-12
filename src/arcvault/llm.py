@@ -36,6 +36,7 @@ class LLMClient:
         # GitHub Models is served on two hosts. Some networks/security tools block
         # models.github.ai, so we fall back to the Azure-hosted endpoint once.
         self._fallbacks = []
+        self._model_fallbacks = [m for m in config.LLM_FALLBACK_MODELS if m != self.model]
         if "models.github.ai" in self.base_url:
             self._fallbacks.append((config.GITHUB_MODELS_FALLBACK_URL, self.model.split("/")[-1]))
 
@@ -48,12 +49,20 @@ class LLMClient:
         return True
 
     def _post(self, payload):
-        try:
-            return self._post_once(payload)
-        except LLMError as e:
-            if "non-JSON reply" in str(e) and self._switch_to_fallback("non-JSON reply"):
+        while True:
+            try:
                 return self._post_once({**payload, "model": self.model})
-            raise
+            except LLMError as e:
+                msg = str(e)
+                if "non-JSON reply" in msg and self._switch_to_fallback("non-JSON reply"):
+                    continue
+                busy = any(f"HTTP {c}" in msg for c in ("429", "404", "502", "503"))
+                if busy and self._model_fallbacks:
+                    nxt = self._model_fallbacks.pop(0)
+                    print(f"  [llm] model {self.model} unavailable ({msg[:8]}); switching to {nxt}")
+                    self.model = nxt
+                    continue
+                raise
 
     def _post_once(self, payload):
         req = urllib.request.Request(
@@ -84,7 +93,7 @@ class LLMClient:
                 if not retryable or attempt == config.LLM_MAX_RETRIES:
                     raise LLMError(f"HTTP {e.code}: {body}") from e
                 retry_after = e.headers.get("retry-after")
-                time.sleep(float(retry_after) if retry_after else delay)
+                time.sleep(min(float(retry_after), 20) if retry_after else delay)
                 delay *= 2
             except (urllib.error.URLError, TimeoutError) as e:
                 if attempt == config.LLM_MAX_RETRIES:
@@ -118,6 +127,7 @@ class LLMClient:
                 "latency_ms": int((time.time() - t0) * 1000),
                 "prompt_tokens": usage.get("prompt_tokens"),
                 "completion_tokens": usage.get("completion_tokens"),
+                "model": data.get("model", self.model),
             })
             content = data["choices"][0]["message"].get("content") or ""
             try:

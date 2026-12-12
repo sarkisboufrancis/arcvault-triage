@@ -208,7 +208,7 @@ def process_message(llm, message, source="unknown", external_id=None, received_a
         "summary": enrichment["summary"],
         "meta": {
             "pipeline_version": PIPELINE_VERSION,
-            "model": llm.model,
+            "model": llm.model,  # model that answered last; per-call model is in llm_calls
             "processed_at": now,
             "llm_calls": llm.calls[calls_before:],
             "quality_flags": quality_flags,
