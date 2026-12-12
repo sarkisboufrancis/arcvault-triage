@@ -1,0 +1,70 @@
+# ArcVault intake triage: architecture write-up
+
+## 1. System design
+
+```
+  new message                         LLM (Groq, gpt-oss-120b)
+ ─────────────┐                     ┌──────────────────────────┐
+ inbox/*.json │  (folder watcher)   │ 2. classify  3. enrich   │
+ POST /ingest │──► ingest ─────────►│ category      core issue │
+  (webhook)   │                     │ priority      identifiers│
+ ─────────────┘                     │ confidence    urgency    │
+                                    │               summary    │
+                                    └────────────┬─────────────┘
+                                                 ▼   (deterministic Python from here)
+                            verify IDs against raw text (drop hallucinated, add regex hits)
+                                                 ▼
+                         4. route: category ──► queue map      6. escalation rules
+                                                 ▼
+                         5. write record ──► output/records.json (master)
+                                             output/queues/<queue>.json
+                                             output/records.csv  (→ Google Sheets)
+                                             output/report.html  (human view)
+```
+
+- **Trigger (step 1).** There are two entry points feeding the same `process_message()` function. One is a **watched folder** (`python triage.py watch`): drop a `.json` or `.txt` file into `inbox/` and it is processed within about 2 s, then moved to `inbox/processed/`, or to `inbox/failed/` on error. The other is an **HTTP webhook** (`python triage.py serve`, `POST /ingest`), which is the shape a real email or form integration would call. I chose plain Python (standard library only, zero installs) over n8n so that the routing and escalation logic is ordinary code that can be unit-tested (`tests/`, 10 tests, offline). The tradeoff is less visual drag-and-drop; the same design maps one-to-one onto n8n nodes (Webhook → HTTP Request ×2 → Code → Switch → Sheets).
+- **State.** The pipeline is stateless per message. Persistent state is the output folder: `records.json` is the source of truth, and the per-queue files, CSV and HTML are regenerated from it on every write so they can't drift. Records are **upserted by message id**, so re-processing the same message is idempotent instead of creating a duplicate.
+- **LLM split.** Two calls (classify, then enrich) rather than one big prompt. Classification is a judgement, while enrichment is extraction and writing. Splitting them keeps each output small and strictly validated, and lets one step fail without losing the other. Outputs are schema-checked in code. Invalid JSON or out-of-enum values get **one repair retry** (the validation error is sent back to the model), and HTTP 429/5xx get exponential backoff.
+- **Model.** `openai/gpt-oss-120b` on Groq: free tier, very low latency, and strong instruction-following for JSON. I originally targeted Llama 3.3 70B, but Groq retired it in Aug 2026, which is why the model is one environment variable (`LLM_MODEL`). The client speaks the OpenAI-compatible API, so OpenAI, Ollama (fully local) or vLLM are drop-in swaps.
+
+## 2. Routing logic
+
+| Category | Queue | Why |
+|---|---|---|
+| Bug Report | Engineering | needs a code fix |
+| Incident/Outage | Engineering (on-call), **always escalated** | needs engineers *and* a human incident owner |
+| Feature Request | Product | roadmap decision, not a fix |
+| Billing Issue | Billing | finance owns invoices and contracts |
+| Technical Question | Technical Support | how-to / integration / pre-sales: answerable without code changes |
+
+Routing is a **lookup table in `config.py`**, not an LLM decision. Queues change for org reasons (a new team, a re-org), and that should be a one-line config change that can be audited, not a prompt change that silently shifts model behaviour. **Fallback:** if classification fails or returns an unknown category, the record goes to Human Review with reason `classification failed`. The pipeline fails *safe*, never silent. Escalated records keep an `intended_queue` field, so the reviewer can forward with one click.
+
+## 3. Escalation logic
+
+A record goes to **Human Review (Escalation)** instead of its normal queue if **any** of these is true. Every reason that fired is listed in `escalation_reasons`.
+
+1. **Confidence < 0.70.** This is the spec's threshold. The model is unsure, and a wrong queue costs more than a human glance.
+2. **Category = Incident/Outage.** Outages have high blast radius and need a named human owner immediately.
+3. **Escalation phrases** in the raw text: `outage`, `down for all users`, `multiple users affected`, `data loss`, `security breach`, `legal action`, and similar. This is checked on the raw message *independently of the LLM*, as defence in depth: if the model under-classifies an outage as a bug, the keyword rule still catches it.
+4. **Billing error > $500.** "Billing error" is ambiguous, so I made the definition explicit and configurable. By default it is the **discrepancy** (charged − expected). For sample 3 that is $1,240 − $980 = **$260, which does not escalate**. Setting `BILLING_ESCALATION_BASIS=max_amount` uses the largest amount mentioned instead ($1,240, which would escalate). I chose the discrepancy because it is the money actually at risk. The more conservative reading is one variable away, and I would confirm the intent with the billing team.
+
+Why rules in code rather than asking the LLM "should this escalate?": escalation is a **policy**, and policies must be predictable, explainable and testable. The LLM supplies the inputs (category, confidence, amounts); deterministic rules make the call.
+
+## 4. Results on the five samples
+
+_Filled in from the real run (`output/records.json`)._
+
+## 5. At production scale
+
+- **Reliability.** Replace the folder and in-process webhook with a durable queue (SQS / Pub/Sub / Redis Streams) and at-least-once workers; the idempotent upsert already supports retries. Send messages to a dead-letter queue after N failures. Add a fallback model or provider when Groq is down; the client is already provider-agnostic. Store records in Postgres instead of JSON files.
+- **Cost.** About 1–2k tokens per message across two calls. At 10k messages/day that is affordable even on paid tiers. I would still route clear-cut cases to a small model (e.g. `gpt-oss-20b`), escalate only uncertain ones to the large model, and cache by message hash.
+- **Latency.** Each Groq call is about 0.3–1.5 s. Classify and a category-agnostic first pass of enrich could run in parallel, and requests can be batched. Triage is not real-time critical except outages, which keyword rules can flag before any LLM call.
+- **Quality and safety.** Build a labelled evaluation set and run it in CI on every prompt change (accuracy, confusion matrix, calibration). Mask PII before sending text to a third-party LLM. Log prompts and responses for audit, with retention limits. Monitor drift through the escalation rate and human overrides.
+
+## 6. Phase 2 (one more week)
+
+1. **Measured confidence** (self-consistency over 3–5 samples, or log-probs) replacing self-reported confidence.
+2. **Human-in-the-loop feedback.** Reviewers' corrections from the escalation queue are stored and reused as few-shot examples or eval cases.
+3. **Real connectors.** Gmail/IMAP trigger, Google Sheets writer, and Jira/Zendesk ticket creation per queue, plus a Slack alert for outages.
+4. **Duplicate and incident clustering.** Group "dashboard down" messages from many customers into one incident instead of N tickets.
+5. **Customer context enrichment.** Look up the account (plan, ARR, contract rate) so billing discrepancies are computed against the real contract and VIP customers raise priority.
