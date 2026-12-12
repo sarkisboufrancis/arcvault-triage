@@ -14,7 +14,7 @@ def _slug(name):
 
 def load_records(out_dir=OUTPUT_DIR):
     p = Path(out_dir) / "records.json"
-    return json.loads(p.read_text()) if p.exists() else []
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
 
 
 def save_record(record, out_dir=OUTPUT_DIR):
@@ -24,7 +24,7 @@ def save_record(record, out_dir=OUTPUT_DIR):
     records = [r for r in load_records(out_dir) if r["id"] != record["id"]]
     records.append(record)
     records.sort(key=lambda r: r["id"])
-    (out_dir / "records.json").write_text(json.dumps(records, indent=2, ensure_ascii=False))
+    (out_dir / "records.json").write_text(json.dumps(records, indent=2, ensure_ascii=False), encoding="utf-8")
 
     # Rebuild queue files from the master list so they never drift out of sync.
     for f in (out_dir / "queues").glob("*.json"):
@@ -33,7 +33,7 @@ def save_record(record, out_dir=OUTPUT_DIR):
     for r in records:
         by_queue.setdefault(r["final_queue"] or "Unrouted", []).append(r)
     for q, rs in by_queue.items():
-        (out_dir / "queues" / f"{_slug(q)}.json").write_text(json.dumps(rs, indent=2, ensure_ascii=False))
+        (out_dir / "queues" / f"{_slug(q)}.json").write_text(json.dumps(rs, indent=2, ensure_ascii=False), encoding="utf-8")
 
     write_csv(records, out_dir / "records.csv")
     write_html(records, out_dir / "report.html")
