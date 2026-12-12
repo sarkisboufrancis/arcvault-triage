@@ -3,7 +3,7 @@
 ## 1. System design
 
 ```
-  new message                         LLM (Groq, gpt-oss-120b)
+  new message                         LLM (OpenRouter free models)
  ─────────────┐                     ┌──────────────────────────┐
  inbox/*.json │  (folder watcher)   │ 2. classify  3. enrich   │
  POST /ingest │──► ingest ─────────►│ category      core issue │
@@ -25,7 +25,7 @@
 - **Trigger (step 1).** There are two entry points feeding the same `process_message()` function. One is a **watched folder** (`python triage.py watch`): drop a `.json` or `.txt` file into `inbox/` and it is processed within about 2 s, then moved to `inbox/processed/`, or to `inbox/failed/` on error. The other is an **HTTP webhook** (`python triage.py serve`, `POST /ingest`), which is the shape a real email or form integration would call. I chose plain Python (standard library only, zero installs) over n8n so that the routing and escalation logic is ordinary code that can be unit-tested (`tests/`, 10 tests, offline). The tradeoff is less visual drag-and-drop; the same design maps one-to-one onto n8n nodes (Webhook → HTTP Request ×2 → Code → Switch → Sheets).
 - **State.** The pipeline is stateless per message. Persistent state is the output folder: `records.json` is the source of truth, and the per-queue files, CSV and HTML are regenerated from it on every write so they can't drift. Records are **upserted by message id**, so re-processing the same message is idempotent instead of creating a duplicate.
 - **LLM split.** Two calls (classify, then enrich) rather than one big prompt. Classification is a judgement, while enrichment is extraction and writing. Splitting them keeps each output small and strictly validated, and lets one step fail without losing the other. Outputs are schema-checked in code. Invalid JSON or out-of-enum values get **one repair retry** (the validation error is sent back to the model), and HTTP 429/5xx get exponential backoff.
-- **Model.** `openai/gpt-oss-120b` on Groq: free tier, very low latency, and strong instruction-following for JSON. I originally targeted Llama 3.3 70B, but Groq retired it in Aug 2026, which is why the model is one environment variable (`LLM_MODEL`). The client speaks the OpenAI-compatible API, so OpenAI, Ollama (fully local) or vLLM are drop-in swaps.
+- **Model.** Free models on OpenRouter. Primary `google/gemma-4-31b-it:free`, with a fallback chain (`meta/muse-ember-1.1:free`, `nvidia/nemotron-3.5-super-vl:free`, `google/gemma-4-26b-a4b-it:free`). The submitted run was answered entirely by **`meta/muse-ember-1.1:free`**, because Gemma was rate-limited at the time; the answering model is logged per call. Choosing a model was itself a lesson in provider risk. Groq's Llama 3.3 70B was retired in Aug 2026, Groq sign-up failed, GitHub Models now answers every request with a bare `OK`, and the free Gemma pool returned HTTP 429. That is why the client is provider-agnostic (`LLM_BASE_URL`, `LLM_MODEL`), rotates through backup models on 429/5xx, and fails safe to human review if every model fails.
 
 ## 2. Routing logic
 
@@ -52,13 +52,21 @@ Why rules in code rather than asking the LLM "should this escalate?": escalation
 
 ## 4. Results on the five samples
 
-_Filled in from the real run (`output/records.json`)._
+| # | Category / Priority / Conf. | Queue | Escalation reasons | Notes |
+|---|---|---|---|---|
+| 1 | Bug Report / High / 0.95 | Engineering | none | Extracted `403` and `arcvault.io/user/jsmith`; scope = single user, so a bug, not an outage |
+| 2 | Feature Request / Low / 0.95 | Product | none | |
+| 3 | Billing Issue / High / 0.97 | Billing | none | Discrepancy $260 < $500, so not escalated (with `max_amount` it would be) |
+| 4 | Technical Question / Low / 0.95 | Technical Support | none | Tie-breaker worked: not misread as a Feature Request |
+| 5 | Incident/Outage / High / 0.95 | **Human Review** (intended: Engineering) | category is Incident/Outage; phrase "multiple users affected" | Two independent rules fired |
+
+All five categories match my expected labels. What the model got wrong or what I had to fix is listed in [`prompts.md`](prompts.md#what-the-ai-got-wrong--what-i-had-to-fix).
 
 ## 5. At production scale
 
-- **Reliability.** Replace the folder and in-process webhook with a durable queue (SQS / Pub/Sub / Redis Streams) and at-least-once workers; the idempotent upsert already supports retries. Send messages to a dead-letter queue after N failures. Add a fallback model or provider when Groq is down; the client is already provider-agnostic. Store records in Postgres instead of JSON files.
+- **Reliability.** Replace the folder and in-process webhook with a durable queue (SQS / Pub/Sub / Redis Streams) and at-least-once workers; the idempotent upsert already supports retries. Send messages to a dead-letter queue after N failures. Model rotation already exists; add provider-level failover (a second paid provider) and a circuit breaker so a congested provider is skipped for a while. Store records in Postgres instead of JSON files.
 - **Cost.** About 1–2k tokens per message across two calls. At 10k messages/day that is affordable even on paid tiers. I would still route clear-cut cases to a small model (e.g. `gpt-oss-20b`), escalate only uncertain ones to the large model, and cache by message hash.
-- **Latency.** Each Groq call is about 0.3–1.5 s. Classify and a category-agnostic first pass of enrich could run in parallel, and requests can be batched. Triage is not real-time critical except outages, which keyword rules can flag before any LLM call.
+- **Latency.** In my run, free-tier calls took 3–9 s each (about 8–15 s per message for two calls). A paid low-latency provider (Groq, or a small dedicated model) brings that under 2 s. Classify and a category-agnostic first pass of enrich could run in parallel, and requests can be batched. Triage is not real-time critical except outages, which keyword rules can flag before any LLM call.
 - **Quality and safety.** Build a labelled evaluation set and run it in CI on every prompt change (accuracy, confusion matrix, calibration). Mask PII before sending text to a third-party LLM. Log prompts and responses for audit, with retention limits. Monitor drift through the escalation rate and human overrides.
 
 ## 6. Phase 2 (one more week)

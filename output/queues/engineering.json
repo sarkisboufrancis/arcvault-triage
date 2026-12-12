@@ -1,0 +1,60 @@
+[
+  {
+    "id": "sample-1",
+    "source": "Email",
+    "received_at": "2026-12-12T10:41:03+00:00",
+    "raw_message": "Hi, I tried logging in this morning and keep getting a 403 error. My account is arcvault.io/user/jsmith. This started after your update last Tuesday.",
+    "category": "Bug Report",
+    "priority": "High",
+    "confidence": 0.95,
+    "classification_rationale": "Single user reports 403 login error blocking access after update.",
+    "core_issue": "User cannot log in and receives a 403 error since last Tuesday's update.",
+    "identifiers": {
+      "account_ids": [
+        "arcvault.io/user/jsmith"
+      ],
+      "invoice_numbers": [],
+      "error_codes": [
+        "403"
+      ],
+      "amounts": [],
+      "other": [
+        "this morning",
+        "last Tuesday"
+      ]
+    },
+    "urgency_signal": "High",
+    "urgency_reason": "keep getting a 403 error when logging in",
+    "affected_scope": "single user",
+    "intended_queue": "Engineering",
+    "final_queue": "Engineering",
+    "escalated": false,
+    "escalation_reasons": [],
+    "billing_error_amount": null,
+    "summary": "User reports being unable to log in this morning for account arcvault.io/user/jsmith, repeatedly receiving a 403 error. The issue started after last Tuesday's update. Investigate account access and recent update changes affecting this user.",
+    "meta": {
+      "pipeline_version": "1.0.0",
+      "model": "meta/muse-ember-1.1:free",
+      "processed_at": "2026-12-12T10:41:03+00:00",
+      "llm_calls": [
+        {
+          "step": "classify",
+          "attempt": 1,
+          "latency_ms": 9042,
+          "prompt_tokens": 534,
+          "completion_tokens": 741,
+          "model": "meta/muse-ember-1.1:free"
+        },
+        {
+          "step": "enrich",
+          "attempt": 1,
+          "latency_ms": 5100,
+          "prompt_tokens": 403,
+          "completion_tokens": 1286,
+          "model": "meta/muse-ember-1.1:free"
+        }
+      ],
+      "quality_flags": []
+    }
+  }
+]

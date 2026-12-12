@@ -1,0 +1,56 @@
+[
+  {
+    "id": "sample-4",
+    "source": "Email",
+    "received_at": "2026-12-12T10:41:36+00:00",
+    "raw_message": "I'm not sure if this is the right place to ask, but is there a way to set up SSO with Okta? We're evaluating switching our auth provider.",
+    "category": "Technical Question",
+    "priority": "Low",
+    "confidence": 0.95,
+    "classification_rationale": "Customer asks whether/how to set up SSO with Okta, a technical integration question with nothing broken.",
+    "core_issue": "User asks if SSO can be set up with Okta while evaluating switching auth provider.",
+    "identifiers": {
+      "account_ids": [],
+      "invoice_numbers": [],
+      "error_codes": [],
+      "amounts": [],
+      "other": [
+        "SSO",
+        "Okta"
+      ]
+    },
+    "urgency_signal": "Low",
+    "urgency_reason": "I'm not sure if this is the right place to ask",
+    "affected_scope": "unknown",
+    "intended_queue": "Technical Support",
+    "final_queue": "Technical Support",
+    "escalated": false,
+    "escalation_reasons": [],
+    "billing_error_amount": null,
+    "summary": "Customer asks whether SSO can be set up with Okta and notes they are evaluating switching their auth provider. No account IDs, errors, or amounts were provided. Suggest replying with SSO/Okta setup guidance or documentation.",
+    "meta": {
+      "pipeline_version": "1.0.0",
+      "model": "meta/muse-ember-1.1:free",
+      "processed_at": "2026-12-12T10:41:36+00:00",
+      "llm_calls": [
+        {
+          "step": "classify",
+          "attempt": 1,
+          "latency_ms": 3210,
+          "prompt_tokens": 532,
+          "completion_tokens": 838,
+          "model": "meta/muse-ember-1.1:free"
+        },
+        {
+          "step": "enrich",
+          "attempt": 1,
+          "latency_ms": 5137,
+          "prompt_tokens": 401,
+          "completion_tokens": 1447,
+          "model": "meta/muse-ember-1.1:free"
+        }
+      ],
+      "quality_flags": []
+    }
+  }
+]

@@ -96,6 +96,9 @@ def reconcile_identifiers(llm_ids, message):
             else:
                 flags.append(f"dropped unverified {key[:-1]} {v!r} (not in message)")
         for v in rx.get(key, []):
+            if key == "amounts":  # compare money by value: "$980/month" == "$980"
+                if parse_amount(v) in {parse_amount(k) for k in kept}:
+                    continue
             if _norm(v) not in {_norm(k) for k in kept}:
                 kept.append(v)
                 flags.append(f"added {key[:-1]} {v!r} from regex (LLM missed it)")

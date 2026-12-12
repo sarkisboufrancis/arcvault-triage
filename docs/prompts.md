@@ -2,7 +2,7 @@
 
 The pipeline makes **two LLM calls per message**: classification, then enrichment.
 Full prompt text lives in [`src/arcvault/prompts.py`](../src/arcvault/prompts.py) and is reproduced below.
-Both calls use the same settings: model `openai/gpt-oss-120b` on Groq, `temperature=0`, JSON mode (`response_format: json_object`) and `reasoning_effort=low`.
+Both calls use the same settings: `temperature=0`, JSON mode (`response_format: json_object`), free models on OpenRouter (the submitted run was answered by `meta/muse-ember-1.1:free`), and the same prompt text for any model.
 
 Everything after the LLM (routing, escalation, ID verification) is deterministic Python. **The LLM proposes and the code decides.**
 
@@ -86,7 +86,7 @@ Urgency guide: Critical = service down / many users blocked; High = a user block
 ```
 **User prompt:** same as for classification.
 
-**Why it is structured this way.** Enrichment is a different kind of task from classification: extraction and writing instead of judgement. Keeping it separate lets each prompt stay short and focused, and lets a failure in one step degrade gracefully without losing the other. It costs one extra call (about 1 s on Groq), which I judged worth it at this volume. The classification result is passed in so the summary is written for the right audience; a billing summary should lead with amounts, for example. The identifiers object has **fixed typed buckets** instead of a free-form list, so downstream systems can rely on `invoice_numbers` always being a list. The strongest instruction is "extract only what is literally present", because hallucinated IDs are the most damaging failure here: an agent would chase an invoice that doesn't exist. I **don't trust that instruction alone**. The code checks every extracted ID against the raw text, drops any it can't find, and adds IDs that a regex found but the model missed. Each correction is logged in `meta.quality_flags`. `urgency_reason` forces the model to point at evidence in the text, which makes urgency auditable. `affected_scope` exists because "how many people are hurt" is the single best predictor of escalation. The summary is limited to 2–3 sentences and must end with a suggested next action, so the receiving team can act without opening the raw message.
+**Why it is structured this way.** Enrichment is a different kind of task from classification: extraction and writing instead of judgement. Keeping it separate lets each prompt stay short and focused, and lets a failure in one step degrade gracefully without losing the other. It costs one extra call (3–8 s on the free tier in my run; well under 1 s on a paid fast provider), which I judged worth it at this volume. The classification result is passed in so the summary is written for the right audience; a billing summary should lead with amounts, for example. The identifiers object has **fixed typed buckets** instead of a free-form list, so downstream systems can rely on `invoice_numbers` always being a list. The strongest instruction is "extract only what is literally present", because hallucinated IDs are the most damaging failure here: an agent would chase an invoice that doesn't exist. I **don't trust that instruction alone**. The code checks every extracted ID against the raw text, drops any it can't find, and adds IDs that a regex found but the model missed. Each correction is logged in `meta.quality_flags`. `urgency_reason` forces the model to point at evidence in the text, which makes urgency auditable. `affected_scope` exists because "how many people are hurt" is the single best predictor of escalation. The summary is limited to 2–3 sentences and must end with a suggested next action, so the receiving team can act without opening the raw message.
 
 **With more time,** I would add per-category extraction schemas (for example, billing gets `expected_amount` and `charged_amount` fields instead of a flat `amounts` list, which would make the discrepancy calculation exact). I would also add a small LLM-as-judge check that scores each summary for faithfulness against the source message.
 
@@ -94,4 +94,14 @@ Urgency guide: Critical = service down / many users blocked; High = a user block
 
 ## What the AI got wrong / what I had to fix
 
-_Filled in from the real run; see `output/records.json` → `meta.quality_flags`._
+**Model output (from the real run):**
+1. **Confidence is not calibrated.** All five messages scored 0.95–0.97, including the SSO question that the model itself had to tie-break. The low-confidence fallback therefore never fired on real data; it is covered by unit tests instead. This is the main reason Phase 2 replaces self-reported confidence with a measured one (self-consistency or log-probs).
+2. **Urgency under-called for the outage.** Sample 5 ("multiple users affected") got `urgency_signal: High`, although the rubric says Critical for many users blocked. Routing was unaffected because escalation is decided by code rules (category plus keyword), not by the LLM's urgency field. That is the point of keeping policy out of the prompt.
+3. **Amounts extracted inconsistently.** The model returned `"$980/month"`. My regex cross-check found `"$980"`, and because the check compared text rather than value, the record lists the amount twice. This was **my bug, not the model's**. It is fixed in `reconcile_identifiers` (amounts are now compared by value) with a regression test. The submitted `records.json` was produced before the fix, so it still shows the duplicate.
+4. The model **did not hallucinate any identifiers** in this run: no `dropped unverified …` flags appeared.
+
+**Engineering problems found while running it for real:**
+- Groq retired the model I first targeted (Llama 3.3 70B) in Aug 2026, so I made the model a config value.
+- The GitHub Models endpoint returned HTTP 200 with the body `OK`. My client crashed on the non-JSON body with an unhelpful error. It now raises a clear error and records diagnostics (`python triage.py check`).
+- The free Gemma model returned **HTTP 429 (shared pool rate-limited)** on every call. On the first run, all five records correctly failed safe to Human Review with `classification_failed`, which shows the fallback path working in production conditions. I then added **model rotation** on 429/5xx, and the second run succeeded on a backup model.
+- **Windows-specific bugs:** default file encoding (cp1252) would crash on the em dash in sample 5, so all I/O is now UTF-8. `.env` was also being loaded after the config was read, so its settings were ignored. That is fixed.

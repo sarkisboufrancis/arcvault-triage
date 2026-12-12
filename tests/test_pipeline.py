@@ -70,6 +70,14 @@ class TestExtraction(unittest.TestCase):
         self.assertTrue(any("dropped" in f for f in flags))
 
 
+    def test_amounts_deduplicated_by_value(self):
+        # Real run: LLM returned "$980/month"; regex found "$980" -> must not duplicate.
+        llm_ids = {"account_ids": [], "invoice_numbers": ["#8821"], "error_codes": [],
+                   "amounts": ["$1,240", "$980/month"], "other": []}
+        ids, _ = reconcile_identifiers(llm_ids, MSG3)
+        self.assertEqual(ids["amounts"], ["$1,240", "$980/month"])
+
+
 class TestRouting(unittest.TestCase):
     def test_standard_routes(self):
         for cat, q in config.ROUTING_MAP.items():

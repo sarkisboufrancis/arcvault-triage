@@ -1,0 +1,56 @@
+[
+  {
+    "id": "sample-2",
+    "source": "Web Form",
+    "received_at": "2026-12-12T10:41:17+00:00",
+    "raw_message": "We'd love to see a bulk export feature for our audit logs. We're a compliance-heavy org and this would save us hours every month.",
+    "category": "Feature Request",
+    "priority": "Low",
+    "confidence": 0.95,
+    "classification_rationale": "Customer asks for a new bulk export capability for audit logs, with nothing reported broken.",
+    "core_issue": "Customer requests a bulk export feature for audit logs.",
+    "identifiers": {
+      "account_ids": [],
+      "invoice_numbers": [],
+      "error_codes": [],
+      "amounts": [],
+      "other": [
+        "audit logs",
+        "bulk export feature"
+      ]
+    },
+    "urgency_signal": "Low",
+    "urgency_reason": "We'd love to see a bulk export feature",
+    "affected_scope": "organisation",
+    "intended_queue": "Product",
+    "final_queue": "Product",
+    "escalated": false,
+    "escalation_reasons": [],
+    "billing_error_amount": null,
+    "summary": "Customer submitted a feature request for bulk export of audit logs. They describe themselves as a compliance-heavy organisation and say it would save hours every month. Log the request for product consideration; no account identifiers were provided.",
+    "meta": {
+      "pipeline_version": "1.0.0",
+      "model": "meta/muse-ember-1.1:free",
+      "processed_at": "2026-12-12T10:41:17+00:00",
+      "llm_calls": [
+        {
+          "step": "classify",
+          "attempt": 1,
+          "latency_ms": 3154,
+          "prompt_tokens": 530,
+          "completion_tokens": 877,
+          "model": "meta/muse-ember-1.1:free"
+        },
+        {
+          "step": "enrich",
+          "attempt": 1,
+          "latency_ms": 4604,
+          "prompt_tokens": 399,
+          "completion_tokens": 1278,
+          "model": "meta/muse-ember-1.1:free"
+        }
+      ],
+      "quality_flags": []
+    }
+  }
+]

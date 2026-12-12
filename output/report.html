@@ -1,0 +1,81 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<title>ArcVault triage output</title><style>
+body{font:15px/1.5 system-ui,sans-serif;max-width:960px;margin:2rem auto;padding:0 1rem;color:#1d232a;background:#f6f7f9}
+h1{margin-bottom:.2rem} .sub{color:#5b6672;margin-top:0}
+.card{background:#fff;border:1px solid #dde2e8;border-left:5px solid #2f6fdf;border-radius:8px;padding:1rem 1.2rem;margin:1rem 0}
+.card.esc{border-left-color:#d4452f}
+header{display:flex;justify-content:space-between;font-weight:600} .id{color:#5b6672}
+.queue{color:#2f6fdf} .esc .queue{color:#d4452f}
+blockquote{margin:.6rem 0;padding:.5rem .8rem;background:#f1f3f6;border-radius:6px;color:#3a434d}
+.chips span{display:inline-block;background:#eef2f8;border-radius:99px;padding:2px 10px;margin:2px 4px 2px 0;font-size:13px}
+.escl{color:#d4452f} ul{margin-top:0}
+</style></head><body>
+<h1>ArcVault intake triage: output</h1>
+<p class="sub">5 messages processed · 1 escalated to human review · model: meta/muse-ember-1.1:free</p>
+
+<article class="card ">
+  <header><span class="id">sample-1 · Email</span>
+    <span class="queue">→ Engineering</span></header>
+  <blockquote>Hi, I tried logging in this morning and keep getting a 403 error. My account is arcvault.io/user/jsmith. This started after your update last Tuesday.</blockquote>
+  <div class="chips"><span>Bug Report</span><span>Priority: High</span>
+    <span>Confidence: 95%</span><span>Urgency: High</span>
+    <span>Scope: single user</span></div>
+  <p><b>Core issue:</b> User cannot log in and receives a 403 error since last Tuesday&#x27;s update.</p>
+  <p><b>Summary for team:</b> User reports being unable to log in this morning for account arcvault.io/user/jsmith, repeatedly receiving a 403 error. The issue started after last Tuesday&#x27;s update. Investigate account access and recent update changes affecting this user.</p>
+  <p><b>Identifiers</b></p><ul><li><b>account ids:</b> arcvault.io/user/jsmith</li><li><b>error codes:</b> 403</li><li><b>other:</b> this morning, last Tuesday</li></ul>
+  
+  
+</article>
+<article class="card ">
+  <header><span class="id">sample-2 · Web Form</span>
+    <span class="queue">→ Product</span></header>
+  <blockquote>We&#x27;d love to see a bulk export feature for our audit logs. We&#x27;re a compliance-heavy org and this would save us hours every month.</blockquote>
+  <div class="chips"><span>Feature Request</span><span>Priority: Low</span>
+    <span>Confidence: 95%</span><span>Urgency: Low</span>
+    <span>Scope: organisation</span></div>
+  <p><b>Core issue:</b> Customer requests a bulk export feature for audit logs.</p>
+  <p><b>Summary for team:</b> Customer submitted a feature request for bulk export of audit logs. They describe themselves as a compliance-heavy organisation and say it would save hours every month. Log the request for product consideration; no account identifiers were provided.</p>
+  <p><b>Identifiers</b></p><ul><li><b>other:</b> audit logs, bulk export feature</li></ul>
+  
+  
+</article>
+<article class="card ">
+  <header><span class="id">sample-3 · Support Portal</span>
+    <span class="queue">→ Billing</span></header>
+  <blockquote>Invoice #8821 shows a charge of $1,240 but our contract rate is $980/month. Can someone look into this?</blockquote>
+  <div class="chips"><span>Billing Issue</span><span>Priority: High</span>
+    <span>Confidence: 97%</span><span>Urgency: High</span>
+    <span>Scope: organisation</span></div>
+  <p><b>Core issue:</b> Invoice #8821 charges $1,240, exceeding the stated contract rate of $980/month, and customer requests review.</p>
+  <p><b>Summary for team:</b> Customer reports Invoice #8821 charges $1,240, above the $980/month contract rate. No account ID was provided in the message. Billing team should review invoice #8821 against the contract and correct any overcharge.</p>
+  <p><b>Identifiers</b></p><ul><li><b>invoice numbers:</b> #8821</li><li><b>amounts:</b> $1,240, $980/month, $980</li></ul>
+  
+  <details><summary>Quality checks</summary><ul><li>added amount &#x27;$980&#x27; from regex (LLM missed it)</li></ul></details>
+</article>
+<article class="card ">
+  <header><span class="id">sample-4 · Email</span>
+    <span class="queue">→ Technical Support</span></header>
+  <blockquote>I&#x27;m not sure if this is the right place to ask, but is there a way to set up SSO with Okta? We&#x27;re evaluating switching our auth provider.</blockquote>
+  <div class="chips"><span>Technical Question</span><span>Priority: Low</span>
+    <span>Confidence: 95%</span><span>Urgency: Low</span>
+    <span>Scope: unknown</span></div>
+  <p><b>Core issue:</b> User asks if SSO can be set up with Okta while evaluating switching auth provider.</p>
+  <p><b>Summary for team:</b> Customer asks whether SSO can be set up with Okta and notes they are evaluating switching their auth provider. No account IDs, errors, or amounts were provided. Suggest replying with SSO/Okta setup guidance or documentation.</p>
+  <p><b>Identifiers</b></p><ul><li><b>other:</b> SSO, Okta</li></ul>
+  
+  
+</article>
+<article class="card esc">
+  <header><span class="id">sample-5 · Web Form</span>
+    <span class="queue">→ Human Review (Escalation)</span></header>
+  <blockquote>Your dashboard stopped loading for us around 2pm EST. Checked our end — it&#x27;s definitely on yours. Multiple users affected.</blockquote>
+  <div class="chips"><span>Incident/Outage</span><span>Priority: High</span>
+    <span>Confidence: 95%</span><span>Urgency: High</span>
+    <span>Scope: multiple users</span></div>
+  <p><b>Core issue:</b> Dashboard stopped loading around 2pm EST, affecting multiple users.</p>
+  <p><b>Summary for team:</b> Dashboard stopped loading around 2pm EST for the customer, affecting multiple users. Customer checked their end and reports the issue is on ArcVault&#x27;s side. Investigate the dashboard outage urgently.</p>
+  <p><b>Identifiers</b></p><ul><li><b>other:</b> dashboard, 2pm EST</li></ul>
+  <p class="escl"><b>⚠ Escalated</b> (standard queue would be Engineering)</p><ul><li>category is Incident/Outage</li><li>escalation phrase(s): &#x27;multiple users affected&#x27;</li></ul>
+  
+</article>
+</body></html>

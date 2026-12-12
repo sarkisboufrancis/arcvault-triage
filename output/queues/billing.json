@@ -1,0 +1,61 @@
+[
+  {
+    "id": "sample-3",
+    "source": "Support Portal",
+    "received_at": "2026-12-12T10:41:25+00:00",
+    "raw_message": "Invoice #8821 shows a charge of $1,240 but our contract rate is $980/month. Can someone look into this?",
+    "category": "Billing Issue",
+    "priority": "High",
+    "confidence": 0.97,
+    "classification_rationale": "Invoice charge exceeds stated contract rate, indicating an incorrect billing charge.",
+    "core_issue": "Invoice #8821 charges $1,240, exceeding the stated contract rate of $980/month, and customer requests review.",
+    "identifiers": {
+      "account_ids": [],
+      "invoice_numbers": [
+        "#8821"
+      ],
+      "error_codes": [],
+      "amounts": [
+        "$1,240",
+        "$980/month",
+        "$980"
+      ],
+      "other": []
+    },
+    "urgency_signal": "High",
+    "urgency_reason": "charge of $1,240 but our contract rate is $980/month",
+    "affected_scope": "organisation",
+    "intended_queue": "Billing",
+    "final_queue": "Billing",
+    "escalated": false,
+    "escalation_reasons": [],
+    "billing_error_amount": 260.0,
+    "summary": "Customer reports Invoice #8821 charges $1,240, above the $980/month contract rate. No account ID was provided in the message. Billing team should review invoice #8821 against the contract and correct any overcharge.",
+    "meta": {
+      "pipeline_version": "1.0.0",
+      "model": "meta/muse-ember-1.1:free",
+      "processed_at": "2026-12-12T10:41:25+00:00",
+      "llm_calls": [
+        {
+          "step": "classify",
+          "attempt": 1,
+          "latency_ms": 3870,
+          "prompt_tokens": 528,
+          "completion_tokens": 891,
+          "model": "meta/muse-ember-1.1:free"
+        },
+        {
+          "step": "enrich",
+          "attempt": 1,
+          "latency_ms": 7436,
+          "prompt_tokens": 397,
+          "completion_tokens": 1880,
+          "model": "meta/muse-ember-1.1:free"
+        }
+      ],
+      "quality_flags": [
+        "added amount '$980' from regex (LLM missed it)"
+      ]
+    }
+  }
+]

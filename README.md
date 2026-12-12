@@ -18,16 +18,30 @@ Valsoft AI Engineer technical assessment. An agentic workflow that takes unstruc
 5. **Structured output.** A JSON record per message, plus CSV, HTML and per-queue files.
 6. **Human escalation.** Confidence < 70%, an outage, escalation phrases, or a billing error > $500 send the record to the *Human Review* queue with the reasons listed.
 
-LLM: `openai/gpt-oss-120b` via Groq's free tier (OpenAI-compatible, swappable via `LLM_MODEL` / `LLM_BASE_URL`).
+LLM: free models on **OpenRouter** (OpenAI-compatible API). Primary `google/gemma-4-31b-it:free`, with automatic fallback to other free models when one is rate-limited. The submitted run was answered by `meta/muse-ember-1.1:free` (recorded per call in `meta.llm_calls`). Any OpenAI-compatible provider works via `LLM_BASE_URL` / `LLM_MODEL` (Groq, OpenAI, Ollama).
+
+## Results on the 5 samples
+
+| # | Message | Category | Priority | Conf. | Queue |
+|---|---|---|---|---|---|
+| 1 | 403 on login | Bug Report | High | 0.95 | Engineering |
+| 2 | Bulk export for audit logs | Feature Request | Low | 0.95 | Product |
+| 3 | Invoice $1,240 vs $980 contract | Billing Issue | High | 0.97 | Billing |
+| 4 | SSO with Okta? | Technical Question | Low | 0.95 | Technical Support |
+| 5 | Dashboard down, multiple users | Incident/Outage | High | 0.95 | **Human Review (Escalation)** |
+
+![report](screenshots/report-top.png)
 
 ## Run it
 
-Requires Python 3.9+ and nothing else (standard library only).
+Requires Python 3.9+ and nothing else (standard library only). `python triage.py check` tests the LLM connection and writes `output/diagnostics.txt`.
 
 ```bash
 git clone https://github.com/sarkisboufrancis/arcvault-triage.git
 cd arcvault-triage
-cp .env.example .env          # then put your free Groq key in .env (console.groq.com/keys)
+cp .env.example .env          # then put a free OpenRouter key in .env (openrouter.ai/settings/keys)
+
+# Windows: just double-click run_demo.bat (asks for your key once)
 
 # Terminal 1: start the trigger (watches inbox/)
 python triage.py watch
