@@ -2,7 +2,7 @@
   {
     "id": "sample-4",
     "source": "Email",
-    "received_at": "2026-12-12T11:08:56+00:00",
+    "received_at": "2026-12-12T12:13:08+00:00",
     "raw_message": "I'm not sure if this is the right place to ask, but is there a way to set up SSO with Okta? We're evaluating switching our auth provider.",
     "category": "Technical Question",
     "priority": "Low",
@@ -31,22 +31,22 @@
     "meta": {
       "pipeline_version": "1.0.0",
       "model": "meta/muse-ember-1.1:free",
-      "processed_at": "2026-12-12T11:08:56+00:00",
+      "processed_at": "2026-12-12T12:13:08+00:00",
       "llm_calls": [
         {
           "step": "classify",
           "attempt": 1,
-          "latency_ms": 3510,
+          "latency_ms": 3149,
           "prompt_tokens": 532,
-          "completion_tokens": 804,
+          "completion_tokens": 846,
           "model": "meta/muse-ember-1.1:free"
         },
         {
           "step": "enrich",
           "attempt": 1,
-          "latency_ms": 5278,
+          "latency_ms": 5632,
           "prompt_tokens": 401,
-          "completion_tokens": 1372,
+          "completion_tokens": 1405,
           "model": "meta/muse-ember-1.1:free"
         }
       ],

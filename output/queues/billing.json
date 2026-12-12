@@ -2,7 +2,7 @@
   {
     "id": "sample-3",
     "source": "Support Portal",
-    "received_at": "2026-12-12T11:08:45+00:00",
+    "received_at": "2026-12-12T12:12:58+00:00",
     "raw_message": "Invoice #8821 shows a charge of $1,240 but our contract rate is $980/month. Can someone look into this?",
     "category": "Billing Issue",
     "priority": "High",
@@ -33,20 +33,20 @@
     "meta": {
       "pipeline_version": "1.0.0",
       "model": "meta/muse-ember-1.1:free",
-      "processed_at": "2026-12-12T11:08:45+00:00",
+      "processed_at": "2026-12-12T12:12:58+00:00",
       "llm_calls": [
         {
           "step": "classify",
           "attempt": 1,
-          "latency_ms": 3799,
+          "latency_ms": 3359,
           "prompt_tokens": 528,
-          "completion_tokens": 892,
+          "completion_tokens": 861,
           "model": "meta/muse-ember-1.1:free"
         },
         {
           "step": "enrich",
           "attempt": 1,
-          "latency_ms": 7556,
+          "latency_ms": 7264,
           "prompt_tokens": 397,
           "completion_tokens": 1826,
           "model": "meta/muse-ember-1.1:free"

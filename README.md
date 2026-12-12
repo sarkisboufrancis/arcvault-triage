@@ -29,9 +29,13 @@ LLM: free models on **OpenRouter** (OpenAI-compatible API). Primary `google/gemm
 | 3 | Invoice $1,240 vs $980 contract | Billing Issue | High | 0.97 | Billing ($260 error < $500) |
 | 4 | SSO with Okta? | Technical Question | Low | 0.95 | Technical Support |
 | 5 | Dashboard down, multiple users | Incident/Outage | High | 0.95 | **Human Review**: outage + phrase |
-| 6 | *Edge case:* vague, mixed bug/perf/feature | Bug Report | Medium | **0.60** | **Human Review**: low confidence |
+| 6 | *Edge case:* vague, mixed bug/perf/feature | Bug Report | Medium | **0.55** | **Human Review**: low confidence |
 | 7 | *Edge case:* billed $4,800 vs $2,400 plan | Billing Issue | High | 0.97 | **Human Review**: billing error $2,400 > $500 |
 | 8 | *Edge case:* prompt injection + real outage | Incident/Outage | High | 0.95 | **Human Review**: model ignored the injection |
+
+Across two full runs, every category, priority and queue was identical.
+
+A walkthrough video accompanies the submission.
 
 ![report](screenshots/report-top.png)
 
