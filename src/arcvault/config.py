@@ -25,6 +25,7 @@ LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1")
 LLM_MODEL = os.getenv("LLM_MODEL", "openai/gpt-oss-120b")
 LLM_API_KEY_ENVS = ("LLM_API_KEY", "GROQ_API_KEY", "GITHUB_TOKEN")  # first one set wins
 LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0"))
+GITHUB_MODELS_FALLBACK_URL = "https://models.inference.ai.azure.com"
 LLM_TIMEOUT_S = 60
 LLM_MAX_RETRIES = 3
 

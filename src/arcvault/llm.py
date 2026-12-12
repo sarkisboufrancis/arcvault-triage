@@ -26,14 +26,36 @@ class LLMClient:
         self.model = model or config.LLM_MODEL
         self.base_url = (base_url or config.LLM_BASE_URL).rstrip("/")
         self.calls = []  # per-call telemetry: latency, tokens
+        # GitHub Models is served on two hosts. Some networks/security tools block
+        # models.github.ai, so we fall back to the Azure-hosted endpoint once.
+        self._fallbacks = []
+        if "models.github.ai" in self.base_url:
+            self._fallbacks.append((config.GITHUB_MODELS_FALLBACK_URL, self.model.split("/")[-1]))
+
+    def _switch_to_fallback(self, reason):
+        if not self._fallbacks:
+            return False
+        url, model = self._fallbacks.pop(0)
+        print(f"  [llm] {self.base_url} unusable ({reason}); switching to {url} (model {model})")
+        self.base_url, self.model = url, model
+        return True
 
     def _post(self, payload):
+        try:
+            return self._post_once(payload)
+        except LLMError as e:
+            if "non-JSON reply" in str(e) and self._switch_to_fallback("non-JSON reply"):
+                return self._post_once({**payload, "model": self.model})
+            raise
+
+    def _post_once(self, payload):
         req = urllib.request.Request(
             f"{self.base_url}/chat/completions",
             data=json.dumps(payload).encode(),
             headers={
                 "Authorization": f"Bearer {self.api_key}",
                 "Content-Type": "application/json",
+                "Accept": "application/json",
                 "User-Agent": "arcvault-triage/1.0",
             },
             method="POST",

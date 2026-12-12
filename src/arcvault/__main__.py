@@ -10,6 +10,7 @@ import json
 import shutil
 import sys
 import time
+import urllib.error
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -103,13 +104,60 @@ def cmd_seed(args):
 
 
 def cmd_check(args):
-    """Connection test: one tiny request to the configured LLM."""
+    """Connection test: one tiny request to the configured LLM.
+    Also writes output/diagnostics.txt (no secrets) to help debug network issues."""
+    import platform
+    import urllib.request
     from . import config
-    print(f"Base URL : {config.LLM_BASE_URL}")
-    print(f"Model    : {config.LLM_MODEL}")
     llm = LLMClient()
-    print(f"API key  : {llm.api_key[:15]}... ({len(llm.api_key)} chars)")
-    out = llm.chat_json("Reply with JSON only.", 'Return {"ok": true}', lambda d: d, "check")
+    lines = [f"python   : {sys.version.split()[0]} on {platform.platform()}",
+             f"base url : {config.LLM_BASE_URL}",
+             f"model    : {config.LLM_MODEL}",
+             f"key      : {llm.api_key[:11]}... ({len(llm.api_key)} chars)",
+             f"proxies  : {urllib.request.getproxies()}"]
+    payload = {"model": config.LLM_MODEL, "temperature": 0,
+               "messages": [{"role": "user", "content": 'Return the JSON {"ok": true}'}]}
+    req = urllib.request.Request(
+        f"{config.LLM_BASE_URL.rstrip('/')}/chat/completions",
+        data=json.dumps(payload).encode(), method="POST",
+        headers={"Authorization": f"Bearer {llm.api_key}", "Content-Type": "application/json",
+                 "Accept": "application/json", "User-Agent": "arcvault-triage/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            body = r.read()
+            lines += [f"status   : {r.status}", f"final url: {r.geturl()}",
+                      f"headers  : {dict(r.headers)}", f"body     : {body[:600]!r}"]
+    except urllib.error.HTTPError as e:
+        lines += [f"status   : HTTP {e.code}", f"headers  : {dict(e.headers)}",
+                  f"body     : {e.read()[:600]!r}"]
+    except Exception as e:
+        lines += [f"error    : {type(e).__name__}: {e}"]
+    import socket
+    lines.append("--- probes (GET, no key) ---")
+    for url in ["https://models.github.ai/catalog/models",
+                "https://models.inference.ai.azure.com/models",
+                "https://api.groq.com/openai/v1/models",
+                "https://openrouter.ai/api/v1/models",
+                "https://api.github.com/zen"]:
+        host = url.split("/")[2]
+        try:
+            ips = sorted({a[4][0] for a in socket.getaddrinfo(host, 443)})[:3]
+        except Exception as e:
+            ips = [f"DNS error {e}"]
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "arcvault"}), timeout=20) as r:
+                res = f"{r.status} {r.headers.get('Content-Type')} {r.read(80)!r}"
+        except urllib.error.HTTPError as e:
+            res = f"HTTP {e.code} {e.headers.get('Content-Type')}"
+        except Exception as e:
+            res = f"{type(e).__name__}: {e}"
+        lines.append(f"{host:32} {ips} -> {res}")
+    report = "\n".join(lines)
+    Path("output").mkdir(exist_ok=True)
+    Path("output/diagnostics.txt").write_text(report, encoding="utf-8")
+    print(report)
+    print("\n(saved to output/diagnostics.txt)")
+    out = llm.chat_json("Reply with JSON only. Return exactly {\"ok\": true}.", 'Return {"ok": true}', lambda d: d, "check")
     print(f"Reply    : {out}  ->  connection OK")
 
 
