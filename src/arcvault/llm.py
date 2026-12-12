@@ -42,7 +42,13 @@ class LLMClient:
         for attempt in range(1, config.LLM_MAX_RETRIES + 1):
             try:
                 with urllib.request.urlopen(req, timeout=config.LLM_TIMEOUT_S) as resp:
-                    return json.loads(resp.read())
+                    raw = resp.read().decode("utf-8", errors="replace")
+                    try:
+                        return json.loads(raw)
+                    except json.JSONDecodeError:
+                        raise LLMError(
+                            f"API returned a non-JSON reply (HTTP {resp.status}, url {resp.geturl()}): "
+                            f"{raw[:300]!r}. A company proxy/VPN or a wrong LLM_BASE_URL can cause this.")
             except urllib.error.HTTPError as e:
                 body = e.read().decode(errors="replace")[:500]
                 retryable = e.code == 429 or e.code >= 500

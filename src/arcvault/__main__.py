@@ -64,7 +64,7 @@ def cmd_watch(args):
                 handle_payload(llm, read_file(f), fallback_id=f.stem)
                 shutil.move(str(f), PROCESSED / f.name)
             except Exception as e:  # never let one bad file kill the watcher
-                print(f"  FAILED: {e}", file=sys.stderr)
+                print(f"  FAILED: {type(e).__name__}: {e}", file=sys.stderr)
                 shutil.move(str(f), FAILED / f.name)
         if args.once:
             return
@@ -102,6 +102,17 @@ def cmd_seed(args):
         time.sleep(args.delay)
 
 
+def cmd_check(args):
+    """Connection test: one tiny request to the configured LLM."""
+    from . import config
+    print(f"Base URL : {config.LLM_BASE_URL}")
+    print(f"Model    : {config.LLM_MODEL}")
+    llm = LLMClient()
+    print(f"API key  : {llm.api_key[:15]}... ({len(llm.api_key)} chars)")
+    out = llm.chat_json("Reply with JSON only.", 'Return {"ok": true}', lambda d: d, "check")
+    print(f"Reply    : {out}  ->  connection OK")
+
+
 def cmd_process(args):
     handle_payload(LLMClient(), read_file(Path(args.file)), fallback_id=Path(args.file).stem)
 
@@ -114,8 +125,10 @@ def main():
     s = sub.add_parser("serve"); s.add_argument("--port", type=int, default=8000)
     sd = sub.add_parser("seed"); sd.add_argument("--delay", type=float, default=1.0)
     pr = sub.add_parser("process"); pr.add_argument("file")
+    sub.add_parser("check", help="test the connection to the LLM")
     args = p.parse_args()
-    {"watch": cmd_watch, "serve": cmd_serve, "seed": cmd_seed, "process": cmd_process}[args.cmd](args)
+    {"watch": cmd_watch, "serve": cmd_serve, "seed": cmd_seed,
+     "process": cmd_process, "check": cmd_check}[args.cmd](args)
 
 
 if __name__ == "__main__":

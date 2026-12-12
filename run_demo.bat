@@ -15,6 +15,10 @@ echo Saved to .env (this file is git-ignored and never uploaded).
 
 :run
 echo.
+echo === Checking connection to the AI model ===
+python triage.py check || (echo. & echo Connection test FAILED - send a screenshot of this window. & pause & exit /b 1)
+echo.
+if exist output\records.json del /q output\records.json
 echo === Step 1: 5 new customer messages arrive in inbox\ ===
 python triage.py seed --delay 0
 echo.
